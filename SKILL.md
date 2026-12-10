@@ -117,6 +117,12 @@ Do not ask the user about these. Apply the defaults, tag them `[ASSUMPTION]`, li
 - Until a backend is separately approved, Phase 1 for anything that would otherwise need live shared data defaults to a **local-only prototype** (data lives in the browser only, not synced across users or devices) so the UI and flow can be built and reviewed now, with real cross-device sync explicitly deferred and never quietly worked around.
 - Once the team's backend/infra owner approves a backend and the project grows past the Phase 1 static prototype, building it follows the team's `website-builder.md` guide (default stack, folder structure) in this skill's own folder, and it must pass the **Security Gate** in `security-checklist.md` (also in this skill's folder) before anything is shared or deployed — see Security & build reference below.
 
+## Visible-progress defaults (apply to every PRD)
+The point of a fast, phased build is lost if the user never actually sees it running. Apply these without asking:
+- **Phase 1 in the Build Plan (section 17) must prioritize a visible, clickable UI first** — a skeleton with mock/sample data comes before deep business logic and edge-case handling, not after. The user should have something to look at from the very first phase, not just after everything is wired up.
+- **After finishing any phase, Claude Code must actually open and show the running result** (the file in a browser, or the localhost URL/preview) before describing it in words. A text status like "Phase 1 done" with nothing to look at is not acceptable on its own.
+- **Never let more than one phase pass with no visible checkpoint.** If a phase would otherwise produce nothing to look at (e.g. pure data-model setup with no screen), merge it into the next phase instead of reporting it as "done."
+
 ## Security & build reference
 This skill folder also holds two companion docs adapted from a team's `website-builder` skill, used once a project moves past a static-only Phase 1 prototype (a backend/login has been approved by the team's designated backend/infra owner — see Backend & deployment defaults):
 - **`website-builder.md`** — a beginner build guide: default stack (React+TypeScript+Vite+Tailwind, Clerk or LINE LIFF for login, Vercel hosting — swap in this company's own existing backend if they have one, never a second homemade backend without asking), clean folder structure, and the step-by-step build flow.
@@ -195,7 +201,7 @@ When the gate is passed and the analysis checkpoint is done, say so and write th
 ## 15. UI Notes (screens list, key states: empty/loading/error, plus a Brand & CI block with the chosen brand's colors, fonts, tone and logo usage from the Brand & CI reference)
 ## 16. States & Edge Cases
    - standard states that apply, plus product-specific edge cases (these matter most)
-## 17. Build Plan (Phase 1 MVP, Phase 2, Phase 3 — in build order)
+## 17. Build Plan (Phase 1 MVP, Phase 2, Phase 3 — in build order; Phase 1 must be a visible, clickable UI before deep logic — see Visible-progress defaults)
 ## 18. Risks, Assumptions & Open Questions
    - numbered; each Open Question says what decision it blocks; highest impact first
 ## 19. Future Considerations
@@ -208,8 +214,8 @@ Rules for the PRD:
 - Business Rules must be explicit IF/THEN, not prose.
 - Keep the three layers separate: user need, product requirement, implementation idea. Implementation preferences the user stated go in sections 12 or 14 as constraints, labeled as the user's preference.
 - Do not copy generic boilerplate; every NFR and edge case must be relevant to this system.
-- Phase 1 must be small enough to ship and use quickly: it contains only the P0 (Must, at most 3) features.
-- Section 20 must tell Claude Code: read this PRD fully, ask before deviating, build phase by phase, confirm each phase before moving on, and keep a short CHANGELOG. Unless the PRD says otherwise, it must also say to build a version that runs on localhost first, to ask the user whether they also want it deployed to Vercel once that works, to never connect or provision any third-party backend/database on its own (escalate to the team's designated backend/infra owner instead — see Backend & deployment defaults), to use the exact brand tokens from section 15, and to follow the Integration-ready defaults from section 14.
+- Phase 1 must be small enough to ship and use quickly: it contains only the P0 (Must, at most 3) features, and must lead with a visible, clickable UI (mock data is fine) before deep logic — see Visible-progress defaults.
+- Section 20 must tell Claude Code: read this PRD fully, ask before deviating, build phase by phase leading with a visible UI in Phase 1 (see Visible-progress defaults), open and show the running result after every phase before describing it in words, confirm each phase before moving on, and keep a short CHANGELOG. Unless the PRD says otherwise, it must also say to build a version that runs on localhost first, to ask the user whether they also want it deployed to Vercel once that works, to never connect or provision any third-party backend/database on its own (escalate to the team's designated backend/infra owner instead — see Backend & deployment defaults), to use the exact brand tokens from section 15, and to follow the Integration-ready defaults from section 14.
 - Show the PRD to the user for review and revise until they approve. When the user corrects or adds information later, edit the relevant sections and move resolved Open Questions into the right place instead of regenerating from scratch, and say briefly what changed.
 
 ## Final step: Claude Code system prompt
@@ -219,7 +225,8 @@ The prompt must:
 - State the system name and a 2-3 sentence summary of what is being built and for whom.
 - Tell Claude Code to read `PRD-<system-slug>.md` fully before doing anything, and treat it as the source of truth.
 - Restate the confirmed tech stack, hosting, database, auth and language constraints, the NFRs that affect the build (personal data, devices, languages), and the integration-ready defaults.
-- Say to build phase by phase in the PRD's order, starting with Phase 1 MVP only, and to stop and get the user's confirmation after each phase.
+- Say to build phase by phase in the PRD's order, starting with Phase 1 MVP only, leading with a visible, clickable UI (mock data is fine) before deep logic, and to stop and get the user's confirmation after each phase.
+- Say to actually open and show the running result (the file in a browser, or the localhost URL) after finishing every phase, before describing it in words — a text-only "Phase 1 done" with nothing to look at is not acceptable, and no more than one phase may pass without a visible checkpoint.
 - Say to target a version that runs on localhost first, and to ask the user whether they also want it deployed to Vercel once Phase 1 works.
 - Say to never connect, provision, or set up any third-party backend, database, or hosted service on its own — if real cross-device data sync is genuinely needed, say so plainly and tell the user that backend/infra decisions go through the team's designated backend/infra owner, not Claude Code.
 - If a backend/login has already been approved and the PRD's scope goes beyond a Phase 1 local-only prototype, also say to follow this skill's `website-builder.md` default stack and to run the Security Gate in this skill's `security-checklist.md` before any deploy or sharing.
