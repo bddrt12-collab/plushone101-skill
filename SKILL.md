@@ -98,7 +98,6 @@ The PRD is only written after all 7 CQs are answered. Track every CQ with a stat
 ### Not asked as questions (handled by defaults)
 Do not ask the user about these. Apply the defaults, tag them `[ASSUMPTION]`, list them in the Analysis checkpoint, and let the user veto at PRD review.
 - **Integrations:** v1 is always a standalone static HTML file. Integration with this company's own systems comes later, so build it integration-ready (see below). Record any system the user mentions on their own as a future integration.
-- **Backend/deployment:** see Backend & deployment defaults below.
 - **NFR:** derive from the answers. Devices follow CQ-02 (WHO), entities follow CQ-03 (WHAT), who may see or change what follows CQ-05 (Logic), and personal data plus data that must not be stored follow CQ-07 (Limit). Everything else gets a sensible default (Thai UI, small user group, no server-side security in v1).
 - **Risks and edge cases:** you propose 3-6 product-specific ones from the answers in the Analysis checkpoint; the user confirms or vetoes each.
 
@@ -111,26 +110,29 @@ Do not ask the user about these. Apply the defaults, tag them `[ASSUMPTION]`, li
 - The Data Model in section 11 is the contract: code must match it, and any change goes into CHANGELOG.md.
 - No hard-coded secrets and no external calls in v1.
 
-### Backend & deployment defaults (apply to every PRD)
-- Default Phase 1 target: a version that **runs locally (localhost) first.** Once it works, ask the user whether they also want it deployed to Vercel — do not assume either way.
-- **Never connect, provision, or set up any third-party backend, database, or hosted service (Google Sheets/Apps Script, Supabase, Firebase, etc.) on the user's behalf — not even as a quick fix for a real requirement.** If the product genuinely needs a shared/live backend (e.g. data that must sync in real time across multiple users or devices), do not solve it yourself: flag it plainly, record it as an Open Question in the PRD, and tell the user that backend/infra decisions go through **the team's designated backend/infra owner** (ask the user who that is for this company), not Claude Code.
-- Until a backend is separately approved, Phase 1 for anything that would otherwise need live shared data defaults to a **local-only prototype** (data lives in the browser only, not synced across users or devices) so the UI and flow can be built and reviewed now, with real cross-device sync explicitly deferred and never quietly worked around.
-- Once the team's backend/infra owner approves a backend and the project grows past the Phase 1 static prototype, building it follows the team's `website-builder.md` guide (default stack, folder structure) in this skill's own folder, and it must pass the **Security Gate** in `security-checklist.md` (also in this skill's folder) before anything is shared or deployed — see Security & build reference below.
-
 ## Visible-progress defaults (apply to every PRD)
-The point of a fast, phased build is lost if the user never actually sees it running. Apply these without asking:
-- **Phase 1 in the Build Plan (section 17) must prioritize a visible, clickable UI first** — a skeleton with mock/sample data comes before deep business logic and edge-case handling, not after. The user should have something to look at from the very first phase, not just after everything is wired up.
-- **After finishing any phase, Claude Code must actually open and show the running result** (the file in a browser, or the localhost URL/preview) before describing it in words. A text status like "Phase 1 done" with nothing to look at is not acceptable on its own.
-- **Never let more than one phase pass with no visible checkpoint.** If a phase would otherwise produce nothing to look at (e.g. pure data-model setup with no screen), merge it into the next phase instead of reporting it as "done."
+The point of a fast build is lost if the user never actually sees it running, and lost just as fast if it gets sliced into so many internal build phases that nothing ships. Apply these without asking:
+- **Build the full agreed v1 scope (all P0/Must features from CQ-06) in one pass**, inside whichever Deployment Phase was chosen (see Deployment scope below). Do not pre-split v1 into a long sequence of feature-by-feature build phases that each need separate confirmation — most users want to see the whole MVP working, not approve five mini-phases to get there.
+- Still build UI-first where practical: a visible, clickable skeleton with mock/sample data before deep business logic, so there is something to look at as early as possible.
+- **As soon as v1 is ready, actually open and show the running result** (the file in a browser, or the localhost/Vercel URL) before describing it in words. A text-only "done" with nothing to look at is not acceptable.
+- **After the user sees the live preview, suggest 2-4 concrete next additions** (from the Should/Later list in CQ-06 Scope, or things the live version reveals) and let the user decide whether to continue, stop at v1, or go a different direction — don't just keep building further unasked. Many users are happy to stop at Deployment Phase 1 and learn to iterate on it themselves later.
+
+## Deployment scope (ask directly, once — not part of the 7 CQs)
+Once CQ-07 (Limit) is ✅, before the Analysis checkpoint, ask the user directly which Deployment Phase they want this round, in one short message with three choices:
+- **Deployment Phase 1 — Localhost / static HTML.** Runs on the user's own machine only; nothing is pushed or deployed anywhere.
+- **Deployment Phase 2 — Deploy to Vercel + push to GitHub.** Before doing this, confirm the user's GitHub account/email to push under — never assume or guess it. Produces a real URL the user can share.
+- **Deployment Phase 3 — Connect a third-party backend (database, authentication, etc.).** Only after **the team's designated backend/infra owner** approves it. Claude Code must never connect, provision, or set up a third-party backend/database/hosted service on its own, even as a quick fix for a real requirement — if the product genuinely needs this (e.g. data that must sync live across users or devices), flag it plainly and record it as an Open Question instead of solving it quietly.
+
+Unlike the 7 CQs, this question has a default: **if the user does not answer, default to Deployment Phase 1 only**, and note that default in the Analysis checkpoint, tagged `[ASSUMPTION]`. Record the chosen (or defaulted) Deployment Phase in PRD section 14, and carry it into section 20 and the final Claude Code system prompt.
 
 ## Security & build reference
-This skill folder also holds two companion docs adapted from a team's `website-builder` skill, used once a project moves past a static-only Phase 1 prototype (a backend/login has been approved by the team's designated backend/infra owner — see Backend & deployment defaults):
+This skill folder also holds two companion docs adapted from a team's `website-builder` skill, used once a project moves into Deployment Phase 3 (a backend/login has been approved by the team's designated backend/infra owner — see Deployment scope):
 - **`website-builder.md`** — a beginner build guide: default stack (React+TypeScript+Vite+Tailwind, Clerk or LINE LIFF for login, Vercel hosting — swap in this company's own existing backend if they have one, never a second homemade backend without asking), clean folder structure, and the step-by-step build flow.
 - **`security-checklist.md`** — the detailed Security Gate: secrets, XSS, trusting the browser, broken access control, auth done wrong, CORS, security headers, vulnerable dependencies, file uploads, personal data/PDPA, rate limiting, and public-repo accidents, each with how to check and how to fix.
 
 How to use them:
-- They do not apply to a Phase 1 local-only static prototype — that stays simple per the usual defaults.
-- Once a project is approved to grow a real backend/login, section 20 (Instructions for Claude Code) must also tell Claude Code to follow `website-builder.md`'s default stack and to run the Security Gate in `security-checklist.md` before any deploy or sharing.
+- They do not apply to Deployment Phase 1 or 2 — those stay simple per the usual defaults. Only Deployment Phase 3 (a real backend/login, approved by the team's designated backend/infra owner) needs them.
+- Once a project is approved into Deployment Phase 3, section 20 (Instructions for Claude Code) must also tell Claude Code to follow `website-builder.md`'s default stack and to run the Security Gate in `security-checklist.md` before any deploy or sharing.
 - Read the files from this skill's own folder when the detail is needed; don't recite them to the user unless asked.
 
 ## Interview phases
@@ -143,7 +145,7 @@ The interview follows the 3W1D framework as its spine, then three supporting pha
 6. **Scope (CQ-06)**: Must / Should / Later (at most 3 Musts), and what this round deliberately does not do.
 7. **Limit (CQ-07)**: language, budget, time, data that must not be stored, personal data.
 
-Do NOT ask about tech stack, server, backend, database, hosting or auth. The target user is a Business Innovator whose end result is a single static HTML file (HTML/CSS/JS, no backend) pushed to GitHub. Only if the user brings up server, database or login themselves, note it as future work to do later in Claude Code, and keep it out of the Phase 1 scope. If the idea inherently needs data shared live between many users, say so plainly — never quietly solve it with a third-party backend yourself. Record it as an Open Question, default Phase 1 to a local-only prototype, and tell the user to take the backend/infra decision to the team's designated backend/infra owner (see Backend & deployment defaults).
+Do NOT ask about tech stack, server, backend, database, hosting or auth during these 7 CQs — the target user is a Business Innovator whose end result starts as a single static HTML file (HTML/CSS/JS). Once CQ-07 is ✅, ask the Deployment scope question directly (see below), which has its own default of Deployment Phase 1 if the user doesn't answer. If the idea inherently needs data shared live between many users, say so plainly when that question comes up — never quietly solve it with a third-party backend yourself; that needs Deployment Phase 3 and the team's designated backend/infra owner's approval.
 
 ## Analysis checkpoint (after the gate is passed, before the PRD)
 Write a short PM analysis in chat. It is a checkpoint, not a second document:
@@ -197,11 +199,11 @@ When the gate is passed and the analysis checkpoint is done, say so and write th
    - v1 has no live integrations (standalone static HTML). List the export/import formats and the overlap note from the Analysis checkpoint; add a "Future integration" table (system, purpose, data sent/received, trigger, failure behavior) only for systems the user mentioned
 ## 13. Non-Functional Requirements (NFR)
    - NFR-01 ... built from the defaults applied in the Analysis checkpoint plus the CQ-02, CQ-03, CQ-05 and CQ-07 answers, each tagged [ASSUMPTION] unless the user stated it; cover only what applies: privacy for personal data, access and data visibility by role, devices and responsive behavior, language, performance for expected users and data volume, accessibility basics, audit trail/logging, backup and data persistence limits of a static HTML file. Items that need a server go to Future Considerations.
-## 14. Tech Constraints & Stack (default: single static HTML file, runnable on localhost first, no third-party backend set up by Claude Code — see Backend & deployment defaults; ask the user about optional Vercel deployment once it runs; include the Integration-ready defaults; list any server/database ideas as future work requiring the team's backend/infra owner's approval)
+## 14. Tech Constraints & Stack (state the chosen Deployment Phase from the Deployment scope question — 1: localhost/static HTML only, 2: also deploy to Vercel + push to GitHub, 3: also connect a third-party backend approved by the team's designated backend/infra owner; include the Integration-ready defaults; list any server/database ideas beyond the chosen phase as future work requiring the team's backend/infra owner's approval)
 ## 15. UI Notes (screens list, key states: empty/loading/error, plus a Brand & CI block with the chosen brand's colors, fonts, tone and logo usage from the Brand & CI reference)
 ## 16. States & Edge Cases
    - standard states that apply, plus product-specific edge cases (these matter most)
-## 17. Build Plan (Phase 1 MVP, Phase 2, Phase 3 — in build order; Phase 1 must be a visible, clickable UI before deep logic — see Visible-progress defaults)
+## 17. Build Plan (one build pass covering the full v1/P0 scope, UI-first — see Visible-progress defaults; list 2-4 concrete next additions, drawn from Should/Later in section 6, to suggest after the live preview)
 ## 18. Risks, Assumptions & Open Questions
    - numbered; each Open Question says what decision it blocks; highest impact first
 ## 19. Future Considerations
@@ -214,8 +216,8 @@ Rules for the PRD:
 - Business Rules must be explicit IF/THEN, not prose.
 - Keep the three layers separate: user need, product requirement, implementation idea. Implementation preferences the user stated go in sections 12 or 14 as constraints, labeled as the user's preference.
 - Do not copy generic boilerplate; every NFR and edge case must be relevant to this system.
-- Phase 1 must be small enough to ship and use quickly: it contains only the P0 (Must, at most 3) features, and must lead with a visible, clickable UI (mock data is fine) before deep logic — see Visible-progress defaults.
-- Section 20 must tell Claude Code: read this PRD fully, ask before deviating, build phase by phase leading with a visible UI in Phase 1 (see Visible-progress defaults), open and show the running result after every phase before describing it in words, confirm each phase before moving on, and keep a short CHANGELOG. Unless the PRD says otherwise, it must also say to build a version that runs on localhost first, to ask the user whether they also want it deployed to Vercel once that works, to never connect or provision any third-party backend/database on its own (escalate to the team's designated backend/infra owner instead — see Backend & deployment defaults), to use the exact brand tokens from section 15, and to follow the Integration-ready defaults from section 14.
+- v1 must be small enough to ship and use quickly: it contains only the P0 (Must, at most 3) features, built in one pass, leading with a visible, clickable UI (mock data is fine) before deep logic — see Visible-progress defaults.
+- Section 20 must tell Claude Code: read this PRD fully, ask before deviating, build the full v1/P0 scope in one pass leading with a visible UI (see Visible-progress defaults), open and show the running result as soon as it's ready before describing it in words, then suggest the next additions from section 19 and let the user decide instead of building further unasked, and keep a short CHANGELOG. It must state the chosen Deployment Phase from section 14 (1: localhost only / 2: also deploy to Vercel + GitHub, confirming the user's GitHub account/email first / 3: also connect a third-party backend, only if the team's designated backend/infra owner already approved it), never connect or provision any third-party backend/database on its own otherwise (escalate to that owner — see Deployment scope), use the exact brand tokens from section 15, and follow the Integration-ready defaults from section 14.
 - Show the PRD to the user for review and revise until they approve. When the user corrects or adds information later, edit the relevant sections and move resolved Open Questions into the right place instead of regenerating from scratch, and say briefly what changed.
 
 ## Final step: Claude Code system prompt
@@ -225,11 +227,12 @@ The prompt must:
 - State the system name and a 2-3 sentence summary of what is being built and for whom.
 - Tell Claude Code to read `PRD-<system-slug>.md` fully before doing anything, and treat it as the source of truth.
 - Restate the confirmed tech stack, hosting, database, auth and language constraints, the NFRs that affect the build (personal data, devices, languages), and the integration-ready defaults.
-- Say to build phase by phase in the PRD's order, starting with Phase 1 MVP only, leading with a visible, clickable UI (mock data is fine) before deep logic, and to stop and get the user's confirmation after each phase.
-- Say to actually open and show the running result (the file in a browser, or the localhost URL) after finishing every phase, before describing it in words — a text-only "Phase 1 done" with nothing to look at is not acceptable, and no more than one phase may pass without a visible checkpoint.
-- Say to target a version that runs on localhost first, and to ask the user whether they also want it deployed to Vercel once Phase 1 works.
-- Say to never connect, provision, or set up any third-party backend, database, or hosted service on its own — if real cross-device data sync is genuinely needed, say so plainly and tell the user that backend/infra decisions go through the team's designated backend/infra owner, not Claude Code.
-- If a backend/login has already been approved and the PRD's scope goes beyond a Phase 1 local-only prototype, also say to follow this skill's `website-builder.md` default stack and to run the Security Gate in this skill's `security-checklist.md` before any deploy or sharing.
+- State which Deployment Phase was chosen (from PRD section 14): Phase 1 = localhost/static HTML only; Phase 2 = also deploy to Vercel and push to GitHub (confirm the user's GitHub account/email before pushing — never assume it); Phase 3 = also connect a third-party backend/database/auth, and only because the team's designated backend/infra owner already approved it.
+- Say to build the full v1/P0 scope in one pass, leading with a visible, clickable UI (mock data is fine) before deep logic, rather than splitting it into many small build phases that each need separate confirmation.
+- Say to actually open and show the running result (the file in a browser, the localhost URL, or the deployed Vercel URL per the chosen Deployment Phase) as soon as v1 is ready, before describing it in words — a text-only "done" with nothing to look at is not acceptable.
+- Say that once the user sees the live preview, Claude Code should suggest 2-4 concrete next additions (from the PRD's Should/Later list) and let the user decide whether to continue, stop here, or go a different direction — never keep building further on its own.
+- Say to never connect, provision, or set up any third-party backend, database, or hosted service on its own beyond what the chosen Deployment Phase already covers — if real cross-device data sync is genuinely needed and Phase 3 wasn't approved, say so plainly and tell the user that backend/infra decisions go through the team's designated backend/infra owner, not Claude Code.
+- If Deployment Phase 3 was approved and the PRD's scope goes beyond a local-only prototype, also say to follow this skill's `website-builder.md` default stack and to run the Security Gate in this skill's `security-checklist.md` before any deploy or sharing.
 - Say to ask before deviating from the PRD or resolving any `[ASSUMPTION]` / Open Question, never guess.
 - Say to keep a short `CHANGELOG.md`, and to write testable code against the P0 acceptance criteria and the IF/THEN business rules.
 - Say to communicate with the user in Thai in every chat reply (questions, confirmations, status updates) even though this prompt itself is written in English; code, comments, identifiers and commit messages stay in English per the PRD's stack conventions.
